@@ -1,0 +1,10 @@
+{
+    "pylint.args": [
+        "--disable=C0114",  // missing-module-docstring
+        "--disable=C0115",  // missing-class-docstring
+        "--disable=C0116",  // missing-function-docstring
+        "--disable=C0303",  // trailing-whitespace
+        "--disable=W0621"   // redefined-outer-name
+        "--disable=W0702"   // bare-exception
+    ]
+}
