@@ -199,6 +199,9 @@ end
 function widget:GameFrame(frame)  
     local frameNum = frame
     local stats_rate = replay_info.stats_rate
+
+    local time = Spring.GetGameSeconds()
+    
     if (frameNum % stats_rate == 0) then
         for playerID = 0, 255 do
             local playerName, active, spectator, teamID, allyTeamID = Spring.GetPlayerInfo(playerID)
@@ -212,7 +215,7 @@ function widget:GameFrame(frame)
                 -- damageDealt, damageReceived = Spring.GetTeamDamageStats(teamID)
                 -- maxUnits, currentUnits = Spring.GetTeamMaxUnits(teamID)
 
-                local header = { frameNum, playerID, teamID, allyTeamID }
+                local header = { frameNum, time, playerID, teamID, allyTeamID }
                 local playerStats = table.concat(header, ",") .. ","
                                 .. table.concat(metal, ",") .. ","
                                 .. table.concat(energy, ",")
