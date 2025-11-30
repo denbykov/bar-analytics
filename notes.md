@@ -24,3 +24,17 @@ The game engine is located under the folloing dirrectory: BAR\Beyond-All-Reason\
 
 To run the game use following command in the game engine dir `.\spring.exe --write-dir D:\Games\BAR\Beyond-All-Reason\data _script.txt`. To specify the replay set??? [source](https://neek-sss.gitlab.io/yarsh-technologies-blog/posts/data_from_running_replay/)
 
+To start the game simulation of particular replay script file has to be edited to point to the demofile like in the following example. Ideally use a separate script file(original will be overwritten by the game):
+
+```
+[game]
+{
+demofile=demos\2025-11-12_20-25-47-872_Supreme Isthmus v2_2025.04.08.sdfz;
+}
+```
+
+#### Widgets
+
+Unfortunately, the widget system in bar is quite janky and not documented enough. Namely, the "Custom" menu tab where you should enable widgets from is not present by default, and is only appears if you have a valid custom widget in the correct directory. The system does not recongize some older widgets and you have no notification as a player, potentially you can find some logs indicating the problem.
+
+As of now the only way to enable widgets for the headless engine version is to enable them via the UI first, and then run the headless game. There should be some kind of config somewhere where widgets can be enabled from, though.  
