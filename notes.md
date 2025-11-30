@@ -13,6 +13,7 @@
 | [link](https://github.com/dansan/spring-replay-site) | spring-replay-site project |
 | [link](https://github.com/DrChinny/BAR-Widgets/blob/main/widgets%20guide.md) | BAR widgets wiki page |
 | [link](https://github.com/beyond-all-reason/RecoilEngine/blob/af288d81580b203c199f69f8c69268d16703da5d/rts/System/LoadSave/demofile.h#L53) | Demo file header definition |
+| [link](https://github.com/beyond-all-reason/RecoilEngine/blob/49e2613a8d11ab4061629b1ccc4ccba0cd5fd942/rts/Lua/LuaSyncedRead.cpp#L158) | Recoil lua C bindings |
 
 ### Log
 
@@ -38,3 +39,5 @@ demofile=demos\2025-11-12_20-25-47-872_Supreme Isthmus v2_2025.04.08.sdfz;
 Unfortunately, the widget system in bar is quite janky and not documented enough. Namely, the "Custom" menu tab where you should enable widgets from is not present by default, and is only appears if you have a valid custom widget in the correct directory. The system does not recongize some older widgets and you have no notification as a player, potentially you can find some logs indicating the problem.
 
 As of now the only way to enable widgets for the headless engine version is to enable them via the UI first, and then run the headless game. There should be some kind of config somewhere where widgets can be enabled from, though.  
+
+Logs about widget loading failures could be found in the launcher.log

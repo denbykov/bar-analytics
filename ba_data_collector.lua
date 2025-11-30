@@ -12,7 +12,24 @@ end
 local replay_info = {}
 local sock
 
-local kill_engine_on_exit = false
+local killEngineOnExit = false
+
+local function log(s)
+    Spring.Echo("BA Data Collector: " .. s)
+end
+
+local function log_error(s)
+    log("Error: " .. s)
+end
+
+local function panic(s)
+    log("Critical: " .. s)
+    widgetHandler:RemoveWidget()
+end
+
+local function die()
+    widgetHandler:RemoveWidget()
+end
 
 local function listAccessibleFunctions()
     local max_depth = 4
@@ -70,23 +87,6 @@ local function listAccessibleFunctions()
     end
 end
 
-local function log(s)
-    Spring.Echo("BA Data Collector: " .. s)
-end
-
-local function log_error(s)
-    log("Error: " .. s)
-end
-
-local function panic(s)
-    log("Critical: " .. s)
-    widgetHandler:RemoveWidget()
-end
-
-local function die()
-    widgetHandler:RemoveWidget()
-end
-
 local function isSpectator()
 	local _, _, spectator = Spring.GetPlayerInfo(Spring.GetMyPlayerID(), false)
 	return spectator
@@ -109,6 +109,21 @@ local function loadReplayInfo()
     return true
 end
 
+local function sendMessage(message)
+    if not sock then
+        panic("Socket is nil")
+        return false
+    end
+
+    local bytes_sent, send_err = sock:send(message)
+    if not bytes_sent then
+        log_error("Send failed: " .. (send_err or "unknown error"))
+        return false
+    end
+
+    return true
+end
+
 local function establishTCPSession()
     sock = socket.tcp()
     if not sock then
@@ -118,8 +133,8 @@ local function establishTCPSession()
 
     sock:settimeout(5)
 
-    local host = replay_info.replay_info_host
-    local port = replay_info.replay_info_port
+    local host = replay_info.aggregator_host
+    local port = replay_info.aggregator_port
 
     local success, err = sock:connect(host, port)
 
@@ -144,7 +159,7 @@ function widget:Initialize()
         return
     end
 
-    kill_engine_on_exit = true
+    killEngineOnExit = true
 
     if not isSpectator() then
         panic("Not in a spectator mode")
@@ -156,7 +171,7 @@ function widget:Initialize()
         return
     end
     
-    listAccessibleFunctions()
+    -- listAccessibleFunctions()
 
     if not establishTCPSession() then
         die()
@@ -175,7 +190,38 @@ function widget:Shutdown()
         sock:close()
     end
 
-    if kill_engine_on_exit then
+    if killEngineOnExit then
         Spring.Quit()
+    end
+end
+
+
+function widget:GameFrame(frame)  
+    local frameNum = frame
+    local stats_rate = replay_info.stats_rate
+    if (frameNum % stats_rate == 0) then
+        for playerID = 0, 255 do
+            local playerName, active, spectator, teamID, allyTeamID = Spring.GetPlayerInfo(playerID)
+            if playerName and not spectator then
+                -- GetTeamResources definition https://github.com/beyond-all-reason/RecoilEngine/blob/49e2613a8d11ab4061629b1ccc4ccba0cd5fd942/rts/Lua/LuaSyncedRead.cpp#L1817-L1873
+                local metal  = { Spring.GetTeamResources(teamID, "m") }
+                local energy = { Spring.GetTeamResources(teamID, "e") }
+                
+                -- activeUnits = Spring.GetTeamUnitCount(teamID)
+                -- unitsKilled, unitsDied, unitsCapturedBy, unitsCapturedFrom, unitsReceived, unitsSent = Spring.GetTeamUnitStats(teamID)
+                -- damageDealt, damageReceived = Spring.GetTeamDamageStats(teamID)
+                -- maxUnits, currentUnits = Spring.GetTeamMaxUnits(teamID)
+
+                local header = { frameNum, playerID, teamID, allyTeamID }
+                local playerStats = table.concat(header, ",") .. ","
+                                .. table.concat(metal, ",") .. ","
+                                .. table.concat(energy, ",")
+                                .. "\n"
+
+                if not sendMessage(playerStats) then
+                    die()
+                end
+            end
+        end
     end
 end
