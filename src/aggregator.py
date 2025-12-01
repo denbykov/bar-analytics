@@ -1,8 +1,8 @@
 import asyncio
+import selectors
 import logging
-import csv
 
-# import psycopg
+import psycopg
 
 from dtos.config import Config
 
@@ -12,14 +12,23 @@ shutdown_event = asyncio.Event()
 
 per_frame_stats = asyncio.Queue()
 
+game_id = None
+
 class Aggregator:
     def __init__(self, config: Config, port: int):
         self.port = port
         self.config = config
+        self.db_conn: psycopg.AsyncConnection = None
+        
+        if game_id is None:
+            raise RuntimeError("game_id is not set")
+        
         
     @staticmethod
     def parse_message(message: str):
-        return next(csv.reader([message]))
+        message_type = message[:message.find(",")]
+        csv = message.replace(message_type, game_id, count=1)
+        return message_type, csv
     
     @staticmethod
     async def handle_client(reader, writer):
@@ -31,16 +40,19 @@ class Aggregator:
                 if not data:
                     break
                 
-                message = Aggregator.parse_message(data.decode())
-                message_type = message[0]
+                message_type, csv = Aggregator.parse_message(data.decode())
                 
                 if message_type == "frame":
-                    await per_frame_stats.put(message)
+                    await per_frame_stats.put(csv)
                 else:
                     logger.error("Unknown message type: %s", message_type)
                     raise RuntimeError(f"Unknown message type {message_type}")
         except ConnectionResetError as err:
             logger.error("Client unexpectedly closed the connection: %s", err)
+            shutdown_event.set()
+            return
+        except Exception as err:
+            logger.error("Processing error: %s", err)
             shutdown_event.set()
             return
 
@@ -76,10 +88,26 @@ class Aggregator:
                     last_flush = now
     
     async def handle_per_frame_stats(self, batch):
-        print(len(batch))
-    
+        query = """
+            COPY statistics (gameid, frame, "second", playerid, teamid, allyteamid, 
+            m_currentlevel, m_storage, m_pull, m_income, m_expense, m_share, 
+            m_sent, m_received, m_excess, 
+            e_currentlevel, e_storage, e_pull, e_income, e_expense, 
+            e_share, e_sent, e_received, e_excess) FROM STDIN WITH (FORMAT CSV)
+        """
+        
+        async with self.db_conn.cursor() as cur:
+            await cur.copy(
+                query,
+                batch
+            )
+        await self.db_conn.commit()
+
     async def _run(self):
         logger.info("Starting run")
+        
+        self.db_conn = await psycopg.AsyncConnection.connect(
+            f"dbname={self.config.pg_dbname} user={self.config.pg_user} password={self.config.pg_password}")
 
         server = await asyncio.start_server(self.handle_client, "0.0.0.0", self.port)
         
@@ -92,7 +120,8 @@ class Aggregator:
         logger.info("Exiting run")
     
     def run(self):
-        asyncio.run(self._run())
+        loop_factory = lambda: asyncio.SelectorEventLoop(selectors.SelectSelector())
+        asyncio.run(self._run(), loop_factory=loop_factory)
     
 if __name__ == "__main__":
     logging.basicConfig(
@@ -100,5 +129,12 @@ if __name__ == "__main__":
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
     )
     
-    aggregator = Aggregator(Config(), 12406)
+    config = Config()
+    config.pg_dbname = "bar-analytics"
+    config.pg_user = "admin"
+    config.pg_password = "admin"
+    
+    game_id = str(0)
+    
+    aggregator = Aggregator(config, 12406)
     aggregator.run()

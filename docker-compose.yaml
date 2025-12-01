@@ -1,0 +1,43 @@
+name: bar-analytics
+services:
+  postgresql:
+    image: postgres:18.1
+    ports:
+      - 5432:5432
+    expose:
+      - 5432
+    restart: on-failure
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: bar-analytics
+      PGDATA: /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d bar-analytics"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # volumes:
+    #   - /opt/upVibe/postgresql/data:/var/lib/postgresql/data
+    networks:
+      - ba-network
+    container_name: postgresql
+
+  liquibase:
+    image: liquibase/liquibase:4.23
+    volumes:
+      - ./db/config:/liquibase/config/
+      - ./db/changesets:/liquibase/changesets/
+      - ./db/liquibase.properties:/liquibase/liquibase.properties
+    command: --defaultsFile=liquibase.properties update
+    restart: on-failure
+    networks:
+      - ba-network
+    container_name: liquibase
+    depends_on:
+      postgresql:
+        condition: service_healthy
+
+networks:
+  ba-network:
+    name: ba-network
