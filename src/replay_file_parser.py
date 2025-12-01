@@ -1,6 +1,4 @@
 from argparse import ArgumentParser
-from dataclasses import dataclass
-from typing import Tuple, List
 
 import logging
 import pathlib
@@ -10,7 +8,12 @@ import struct
 import re
 import os
 
-logger = logging.getLogger("df_praser")
+from dtos.config import Config
+
+import dtos.replay_file_data as replay
+
+
+logger = logging.getLogger("replay_file_parser")
 
 
 class ParsingError(Exception):
@@ -20,66 +23,9 @@ class BadFileType(ParsingError):
     pass
 
 
-@dataclass
-class Config:
-    path: str = ""
-
-
-@dataclass
-class ReplayFileHeader:
-    magic: bytes = None
-    version: int = None
-    header_size: int = None
-    version_string: bytes = None
-    game_id: bytes = None
-    unix_time: int = None
-    script_size: int = None
-    demo_stream_size: int = None
-    game_time: int = None
-    wall_clock_time: int = None
-    num_players: int = None
-    player_stat_size: int = None
-    player_stat_elem_size: int = None
-    num_teams: int = None
-    team_stat_size: int = None
-    team_stat_elem_size: int = None
-    team_stat_period: int = None
-    winning_ally_teams_size: int = None
-
-
-@dataclass
-class Player:
-    number: int = None
-    name: str = None
-    chev: int = None
-    skill: float = None
-    skill_uncertainty: float = None
-    color: Tuple[float, float, float] = None
-
-@dataclass
-class Team:
-    players: List[Player] = None
-
-@dataclass
-class Matchup:
-    map: str = None
-    teams: List[Team] = None
-    players: List[Player] = None
-    spectators: List[Player] = None
-    winning_team: int = None
-
-@dataclass
-class ReplayFileData:
-    header: ReplayFileHeader = None
-    script: str = None
-    
-    matchup: Matchup = None
-
-
 class ReplayFileParser:
     def __init__(self, config: Config):
         self.config = config
-    
     
     def _validate_config(self):
         if self.config is None:
@@ -113,7 +59,7 @@ class ReplayFileParser:
         return struct.unpack("<ii", file.read(8))[0]
         
     def _parse_header(self, file: io.BufferedReader):
-        header = ReplayFileHeader()
+        header = replay.Header()
         header.magic = file.read(16)
         header.version = self._read_int32_t(file)
         
@@ -234,13 +180,13 @@ class ReplayFileParser:
 
         return root
     
-    def _parse_script(self, file: io.BufferedReader, header: ReplayFileHeader):        
+    def _parse_script(self, file: io.BufferedReader, header: replay.Header):        
         return file.read(header.script_size).decode("utf-8").partition("\x00")[0]
     
     def _parse_matchup_data_from_script(self, script: str):
         script = self._script_to_json(script)["game"]
         
-        matchup = Matchup()
+        matchup = replay.Matchup()
         matchup.map = script["mapname"]
         
         players = {}
@@ -295,7 +241,7 @@ class ReplayFileParser:
         # populate matchup
         matchup.players = list()
         for _, player in players.items():
-            matchup.players.append(Player(
+            matchup.players.append(replay.Player(
                 number=player["number"],
                 name=player["name"],
                 chev=player["chev"] + 1,
@@ -306,7 +252,7 @@ class ReplayFileParser:
 
         matchup.spectators = list()
         for _, spec in spectators.items():
-            matchup.spectators.append(Player(
+            matchup.spectators.append(replay.Player(
                 number=spec["number"],
                 name=spec["name"],
                 chev=spec["chev"] + 1,
@@ -320,7 +266,7 @@ class ReplayFileParser:
             players = list()
             
             for _, player in team.items():
-                players.append(Player(
+                players.append(replay.Player(
                     number=player["number"],
                     name=player["name"],
                     chev=player["chev"] + 1,
@@ -337,11 +283,11 @@ class ReplayFileParser:
     def _parse_winning_team(self, file: io.BufferedReader):
         return self._read_int8_t(file)
     
-    def _skip_demostream(self, header: ReplayFileHeader, file: io.BufferedReader):
+    def _skip_demostream(self, header: replay.Header, file: io.BufferedReader):
         file.seek(header.demo_stream_size, os.SEEK_CUR)
     
     def _parse(self, file):
-        data = ReplayFileData()
+        data = replay.Data()
         header = self._parse_header(file)
         data.header = header
         
@@ -354,13 +300,10 @@ class ReplayFileParser:
         self._skip_demostream(header, file)
         
         matchup.winning_team = self._parse_winning_team(file)
-        
-        logger.info(data.matchup.teams[0])
-        logger.info(data.matchup.teams[1])
-        logger.info(matchup.winning_team)
+        return data
 
 
-    def parse(self):
+    def parse(self) -> replay.Data:
         self._validate()
         
         if self.config.path.endswith("sdfz"):
@@ -373,8 +316,9 @@ class ReplayFileParser:
             if not header_magic.startswith(b"spring demofile"):
                 raise BadFileType("not a spring demofile.")
             file.seek(0)
-            
-            self._parse(file)
+            data = self._parse(file)
+        
+        return data
 
 
 if __name__ == "__main__":
@@ -400,4 +344,8 @@ if __name__ == "__main__":
     logger.info("configuration is: %s", str(config))
     
     parser = ReplayFileParser(config)
-    parser.parse()
+    data = parser.parse()
+    
+    logger.info(data.matchup.teams[0])
+    logger.info(data.matchup.teams[1])
+    logger.info(data.matchup.winning_team)

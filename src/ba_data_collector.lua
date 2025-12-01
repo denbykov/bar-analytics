@@ -215,11 +215,11 @@ function widget:GameFrame(frame)
                 -- damageDealt, damageReceived = Spring.GetTeamDamageStats(teamID)
                 -- maxUnits, currentUnits = Spring.GetTeamMaxUnits(teamID)
 
-                local header = { frameNum, time, playerID, teamID, allyTeamID }
-                local playerStats = table.concat(header, ",") .. ","
-                                .. table.concat(metal, ",") .. ","
-                                .. table.concat(energy, ",")
-                                .. "\n"
+                local header = { "frame", frameNum, time, playerID, teamID, allyTeamID }
+                local playerStats = table.concat(header, ",")
+                                  .. ",".. table.concat(metal, ",")
+                                  .. ",".. table.concat(energy, ",")
+                                  .. "\n"
 
                 if not sendMessage(playerStats) then
                     die()
