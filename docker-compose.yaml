@@ -15,7 +15,7 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U admin -d bar-analytics"]
       interval: 10s
-      timeout: 5s
+      timeout: 1s
       retries: 5
     # volumes:
     #   - /opt/upVibe/postgresql/data:/var/lib/postgresql/data

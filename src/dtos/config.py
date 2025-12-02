@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 @dataclass
 class Config:
+    mode: str = ""
     path: str = ""
     
     # pg_host: str = ""

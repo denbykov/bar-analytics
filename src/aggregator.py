@@ -5,6 +5,7 @@ import logging
 import psycopg
 
 from dtos.config import Config
+from database_funcs import open_db_connection_async
 
 logger = logging.getLogger("aggregator")
 
@@ -103,17 +104,6 @@ class Aggregator:
         
         await self.db_conn.commit()
     
-    async def _open_db_connection(self):
-        try:    
-            self.db_conn = await asyncio.wait_for(
-                psycopg.AsyncConnection.connect(
-                    f"dbname={self.config.pg_dbname} user={self.config.pg_user} password={self.config.pg_password}"),
-                timeout=5)
-            return True
-        except TimeoutError:
-            logger.error("Failed to connect to the database due to the timeout")
-            return False
-    
     async def _abort(self):
         logger.error("Aborting run")
         
@@ -125,7 +115,8 @@ class Aggregator:
     async def _run(self):
         logger.info("Starting run")
         
-        if not await self._open_db_connection():
+        self.db_conn, ok = await open_db_connection_async(logger, self.config)
+        if not ok:
             return await self._abort()
 
         server = await asyncio.start_server(self.handle_client, "0.0.0.0", self.port)
@@ -141,7 +132,8 @@ class Aggregator:
     # async def _test_run(self):
     #     logger.info("Starting run")
         
-    #     if not await self._open_db_connection():
+    #     self.db_conn, ok = await open_db_connection_async(logger, self.config)
+    #     if not ok:
     #         return await self._abort()
         
     #     batch = ['0,1650,55.0000038,1,1,0,953.039551,1100,11.1765957,6.6044302,11.1765957,0.99000001,0,0,0,596.132629,1001.5,120.348099,83.2478867,120.348099,0.94999999,0,0.27496231,0\n',

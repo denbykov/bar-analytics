@@ -215,7 +215,7 @@ function widget:GameFrame(frame)
                 -- damageDealt, damageReceived = Spring.GetTeamDamageStats(teamID)
                 -- maxUnits, currentUnits = Spring.GetTeamMaxUnits(teamID)
 
-                local header = { "frame", frameNum, time, playerID, teamID, allyTeamID }
+                local header = { "frame", frameNum, time, playerID }
                 local playerStats = table.concat(header, ",")
                                   .. ",".. table.concat(metal, ",")
                                   .. ",".. table.concat(energy, ",")

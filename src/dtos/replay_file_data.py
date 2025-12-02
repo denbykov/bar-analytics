@@ -25,6 +25,7 @@ class Header:
 
 @dataclass
 class Player:
+    accountid: int = None
     number: int = None
     name: str = None
     chev: int = None

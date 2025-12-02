@@ -23,7 +23,7 @@ class BadFileType(ParsingError):
     pass
 
 
-class ReplayFileParser:
+class DemoFileParser:
     def __init__(self, config: Config):
         self.config = config
     
@@ -36,9 +36,8 @@ class ReplayFileParser:
     
     def _validate_path(self):
         path = pathlib.Path(self.config.path)
-        if not path.is_file:
+        if not path.is_file():
             raise FileNotFoundError("path does not represent a file")
-        
     
     def _validate(self):
         logger.info("validating...")
@@ -204,8 +203,9 @@ class ReplayFileParser:
             
             val = script[key]
             
-            if name == "player" and val["spectator"] == 0:
+            if name == "player" and val["spectator"] == 0:                
                 players[number] = {}
+                players[number]["accountid"] = int(val["accountid"])
                 players[number]["number"] = int(number)
                 players[number]["name"] = val["name"]
                 players[number]["skill"] = val["skill"]
@@ -217,6 +217,7 @@ class ReplayFileParser:
 
             if name == "player" and val["spectator"] == 1:
                 spectators[number] = {}
+                spectators[number]["accountid"] = int(val["accountid"])
                 spectators[number]["number"] = int(number)
                 spectators[number]["name"] = val["name"]
                 spectators[number]["skill"] = val["skill"]
@@ -242,6 +243,7 @@ class ReplayFileParser:
         matchup.players = list()
         for _, player in players.items():
             matchup.players.append(replay.Player(
+                accountid=player["accountid"],
                 number=player["number"],
                 name=player["name"],
                 chev=player["chev"] + 1,
@@ -253,6 +255,7 @@ class ReplayFileParser:
         matchup.spectators = list()
         for _, spec in spectators.items():
             matchup.spectators.append(replay.Player(
+                accountid=spec["accountid"],
                 number=spec["number"],
                 name=spec["name"],
                 chev=spec["chev"] + 1,
@@ -343,7 +346,7 @@ if __name__ == "__main__":
     
     logger.info("configuration is: %s", str(config))
     
-    parser = ReplayFileParser(config)
+    parser = DemoFileParser(config)
     data = parser.parse()
     
     logger.info(data.matchup.teams[0])

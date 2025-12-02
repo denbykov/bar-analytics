@@ -1,13 +1,11 @@
 --liquibase formatted sql
 --changeset dbykov:1
 
-CREATE TABLE statistics (
+CREATE TABLE game_statistics (
     gameId INT NOT NULL,
     frame INT NOT NULL,
     second DOUBLE PRECISION NOT NULL,
     playerId INT NOT NULL,
-    teamId INT NOT NULL,
-    allyTeamId INT NOT NULL,
 
     m_currentLevel DOUBLE PRECISION NOT NULL,
     m_storage DOUBLE PRECISION NOT NULL,
@@ -29,5 +27,7 @@ CREATE TABLE statistics (
     e_received DOUBLE PRECISION NOT NULL,
     e_excess DOUBLE PRECISION NOT NULL,
 
-    CONSTRAINT pk_statistics PRIMARY KEY (gameId, frame, playerId)
+    CONSTRAINT pk_game_statistics PRIMARY KEY (gameId, frame, playerId),
+    CONSTRAINT fk_games_id FOREIGN KEY (gameId) REFERENCES games(id),
+    CONSTRAINT fk_game_players_id FOREIGN KEY (gameId, playerId) REFERENCES game_players(gameId, id)
 );
