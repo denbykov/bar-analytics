@@ -2,7 +2,7 @@
 --changeset dbykov:1
 
 CREATE TABLE game_statistics (
-    gameId INT NOT NULL,
+    gameId BYTEA NOT NULL,
     frame INT NOT NULL,
     second DOUBLE PRECISION NOT NULL,
     playerId INT NOT NULL,

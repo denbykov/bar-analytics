@@ -7,7 +7,7 @@ import pathlib
 import psycopg
 
 from dtos.config import Config
-from demo_file_parser import DemoFileParser, ParsingError, BadFileType
+from demo_file_parser import DemoFileParser
 
 from database_funcs import open_db_connection
 
@@ -18,7 +18,11 @@ class Mode(Enum):
 
 logger = logging.getLogger("replay_analyzer")
 
-# class 
+# class
+
+def rgb_float_to_int(rgb):
+    r, g, b = rgb
+    return (int(r * 255) << 16) | (int(g * 255) << 8) | int(b * 255)
 
 class ReplayParser:
     def __init__(self):
@@ -29,7 +33,7 @@ class ReplayParser:
         self.config.pg_user = "admin"
         self.config.pg_password = "admin"
         
-        self.db_conn = None
+        self.db_conn: psycopg.Connection = None
     
     def _parse_arguments(self):
         logger.info("parsing arguments")
@@ -66,13 +70,73 @@ class ReplayParser:
         df_parser = DemoFileParser(self.config)
         replay_data: replay.Data = df_parser.parse()
         
-        logger.info("creating matchup db record")
+        logger.info("creating matchup db records")
+        
+        with self.db_conn.cursor() as cur: # pylint: disable=no-member
+            query = """
+                INSERT INTO public.games
+                (id, iversion, ts, "version", playernumber,
+                spectatornumber, teamnumber, winnerteam, "map") 
+                VALUES 
+                (%s, %s, to_timestamp(%s), %s, %s,
+                %s, %s, %s, %s)
+            """
+            
+            header = replay_data.header
+            players = replay_data.matchup.players
+            spectators = replay_data.matchup.spectators
+            
+            winner_team = replay_data.matchup.winning_team
+            team_number = len(replay_data.matchup.teams)
+            
+            cur.execute(query, 
+                (psycopg.Binary(header.game_id), header.version, header.unix_time,
+                 header.version_string, len(players), 
+                 len(spectators), team_number, winner_team,
+                 replay_data.matchup.map))
+            
+            query = """
+                INSERT INTO public.game_players
+                (gameid, id, playerId, "name", chev, skill, color)
+                VALUES 
+                (%s, %s, %s, %s, %s,
+                 %s, %s)
+            """
+            
+            for player in players:
+                color = rgb_float_to_int(player.color)
+                
+                cur.execute(query, 
+                    (psycopg.Binary(header.game_id), player.number, player.accountid,
+                     player.name, player.chev,
+                     player.skill, color))
+            
+            query = """
+                INSERT INTO public.game_teams
+                (gameid, id, playerid)
+                VALUES 
+                (%s, %s, %s)
+            """
+            
+            for i, team in enumerate(replay_data.matchup.teams):
+                for player in team: 
+                    cur.execute(query, 
+                        (psycopg.Binary(header.game_id), i, player.number))
+
+        self.db_conn.commit() # pylint: disable=no-member
     
     def _parse_single_file(self):
         logger.info("operating in a %s mode", Mode.SINGLE_FILE)
+        self._parse(self.config.path)
     
     def _abort(self):
         logger.error("aborting")
+        
+        if self.db_conn is not None:
+            self.db_conn.close() # pylint: disable=no-member
+    
+    def _exit(self):
+        self.db_conn.close() # pylint: disable=no-member
         
     def run(self):
         logger.info("starting...")
@@ -92,6 +156,8 @@ class ReplayParser:
             self._parse_single_file()
     
         logger.info("exiting")
+        
+        self._exit()
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 --changeset dbykov:1
 
 CREATE TABLE games (
-    id INT NOT NULL,
+    id BYTEA NOT NULL CHECK (length(id) = 16),
     iversion INT NOT NULL,
     ts TIMESTAMPTZ NOT NULL,
     version VARCHAR NOT NULL,
