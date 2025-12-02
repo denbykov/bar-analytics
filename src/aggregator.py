@@ -97,17 +97,36 @@ class Aggregator:
         """
         
         async with self.db_conn.cursor() as cur:
-            await cur.copy(
-                query,
-                batch
-            )
+            async with cur.copy(query) as copy:
+                for line in batch:
+                    await copy.write(line)
+        
         await self.db_conn.commit()
+    
+    async def _open_db_connection(self):
+        try:    
+            self.db_conn = await asyncio.wait_for(
+                psycopg.AsyncConnection.connect(
+                    f"dbname={self.config.pg_dbname} user={self.config.pg_user} password={self.config.pg_password}"),
+                timeout=5)
+            return True
+        except TimeoutError:
+            logger.error("Failed to connect to the database due to the timeout")
+            return False
+    
+    async def _abort(self):
+        logger.error("Aborting run")
+        
+        if self.db_conn is not None:
+            await self.db_conn.close()
+        
+        logger.error("Abort completed")
 
     async def _run(self):
         logger.info("Starting run")
         
-        self.db_conn = await psycopg.AsyncConnection.connect(
-            f"dbname={self.config.pg_dbname} user={self.config.pg_user} password={self.config.pg_password}")
+        if not await self._open_db_connection():
+            return await self._abort()
 
         server = await asyncio.start_server(self.handle_client, "0.0.0.0", self.port)
         
@@ -118,6 +137,21 @@ class Aggregator:
             )
         
         logger.info("Exiting run")
+    
+    # async def _test_run(self):
+    #     logger.info("Starting run")
+        
+    #     if not await self._open_db_connection():
+    #         return await self._abort()
+        
+    #     batch = ['0,1650,55.0000038,1,1,0,953.039551,1100,11.1765957,6.6044302,11.1765957,0.99000001,0,0,0,596.132629,1001.5,120.348099,83.2478867,120.348099,0.94999999,0,0.27496231,0\n',
+    #              '0,1650,55.0000038,2,2,0,1053.72314,1150,2.4999392,8.90060043,2.4999392,0.99000001,0,0,0,822.75,1001.5,19.937233,83.2962799,19.937233,0.94999999,0,0.25372064,0\n']
+        
+    #     await self.handle_per_frame_stats(batch)
+        
+    #     await self.db_conn.close()
+        
+    #     logger.info("Exiting run")
     
     def run(self):
         loop_factory = lambda: asyncio.SelectorEventLoop(selectors.SelectSelector())

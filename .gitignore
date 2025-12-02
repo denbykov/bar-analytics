@@ -1,4 +1,4 @@
 samples/**
 venv/**
 replays/**
-__pycache__/**
+__pycache__
