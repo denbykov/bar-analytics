@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from typing import Tuple, List
+import pathlib
 
 @dataclass
 class Header:
@@ -47,6 +48,8 @@ class Matchup:
 
 @dataclass
 class Data:
+    path: pathlib.Path = None
+    
     header: Header = None
     script: str = None
     

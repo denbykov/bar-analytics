@@ -10,7 +10,9 @@
             "request": "launch",
             "program": "${file}",
             "console": "integratedTerminal",
-            "args": "--path '.\\replays\\2025-11-12_20-25-47-872_Supreme Isthmus v2_2025.04.08.sdfz'"
+            "args": 
+                "--path '${workspaceFolder}/replays/2025-11-12_20-25-47-872_Supreme Isthmus v2_2025.04.08.sdfz' --bar-dir 'D:/Games/BAR/Beyond-All-Reason'",
+            "cwd": "${workspaceFolder}"
         }
     ]
 }

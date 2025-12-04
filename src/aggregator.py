@@ -1,3 +1,5 @@
+from argparse import ArgumentParser
+
 import asyncio
 import selectors
 import logging
@@ -90,7 +92,7 @@ class Aggregator:
     
     async def handle_per_frame_stats(self, batch):
         query = """
-            COPY statistics (gameid, frame, "second", playerid, teamid, allyteamid, 
+            COPY game_statistics (gameid, frame, "second", playerid,
             m_currentlevel, m_storage, m_pull, m_income, m_expense, m_share, 
             m_sent, m_received, m_excess, 
             e_currentlevel, e_storage, e_pull, e_income, e_expense, 
@@ -136,8 +138,8 @@ class Aggregator:
     #     if not ok:
     #         return await self._abort()
         
-    #     batch = ['0,1650,55.0000038,1,1,0,953.039551,1100,11.1765957,6.6044302,11.1765957,0.99000001,0,0,0,596.132629,1001.5,120.348099,83.2478867,120.348099,0.94999999,0,0.27496231,0\n',
-    #              '0,1650,55.0000038,2,2,0,1053.72314,1150,2.4999392,8.90060043,2.4999392,0.99000001,0,0,0,822.75,1001.5,19.937233,83.2962799,19.937233,0.94999999,0,0.25372064,0\n']
+    #     batch = ['1,1650,55.0000038,1,953.039551,1100,11.1765957,6.6044302,11.1765957,0.99000001,0,0,0,596.132629,1001.5,120.348099,83.2478867,120.348099,0.94999999,0,0.27496231,0\n',
+    #              '1,1650,55.0000038,2,1053.72314,1150,2.4999392,8.90060043,2.4999392,0.99000001,0,0,0,822.75,1001.5,19.937233,83.2962799,19.937233,0.94999999,0,0.25372064,0\n']
         
     #     await self.handle_per_frame_stats(batch)
         
@@ -160,7 +162,18 @@ if __name__ == "__main__":
     config.pg_user = "admin"
     config.pg_password = "admin"
     
-    game_id = str(0)
+    parser = ArgumentParser()
+    parser.add_argument(
+        "--game-id", type=str, nargs=1, required=True,
+        help="id of the game db record")
     
-    aggregator = Aggregator(config, 12406)
+    parser.add_argument(
+        "--port", type=str, nargs=1, required=True,
+        help="port to host the server on")
+    
+    args = parser.parse_args()
+    game_id = args.game_id[0]
+    port = args.port[0]
+    
+    aggregator = Aggregator(config, port)
     aggregator.run()

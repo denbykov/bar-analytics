@@ -2,7 +2,8 @@
 --changeset dbykov:1
 
 CREATE TABLE games (
-    id BYTEA NOT NULL CHECK (length(id) = 16),
+    id INT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    externalId BYTEA NOT NULL CHECK (length(externalId) = 16) UNIQUE,
     iversion INT NOT NULL,
     ts TIMESTAMPTZ NOT NULL,
     version VARCHAR NOT NULL,
@@ -10,6 +11,5 @@ CREATE TABLE games (
     spectatorNumber INT NOT NULL,
     teamNumber INT NOT NULL,
     winnerTeam INT,
-    map VARCHAR NOT NULL,
-    CONSTRAINT pk_games PRIMARY KEY (id)
+    map VARCHAR NOT NULL
 );

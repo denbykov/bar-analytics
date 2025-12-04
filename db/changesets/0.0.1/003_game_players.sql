@@ -2,7 +2,7 @@
 --changeset dbykov:1
 
 CREATE TABLE game_players (
-    gameId BYTEA NOT NULL,
+    gameId INT NOT NULL,
     id INT NOT NULL,
     playerId INT NOT NULL,
     name VARCHAR NOT NULL,

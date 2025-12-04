@@ -291,6 +291,8 @@ class DemoFileParser:
     
     def _parse(self, file):
         data = replay.Data()
+        data.path = pathlib.Path(self.config.path)
+        
         header = self._parse_header(file)
         data.header = header
         

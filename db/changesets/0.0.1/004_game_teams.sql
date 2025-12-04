@@ -2,7 +2,7 @@
 --changeset dbykov:1
 
 CREATE TABLE game_teams (
-    gameId BYTEA NOT NULL,
+    gameId INT NOT NULL,
     id INT NOT NULL,
     playerId INT NOT NULL,
     CONSTRAINT pk_game_teams PRIMARY KEY (gameId, id, playerId),
