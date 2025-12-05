@@ -11,7 +11,8 @@
             "program": "${file}",
             "console": "integratedTerminal",
             "args": 
-                "--path '${workspaceFolder}/replays/2025-11-12_20-25-47-872_Supreme Isthmus v2_2025.04.08.sdfz' --bar-dir 'D:/Games/BAR/Beyond-All-Reason'",
+                "--path 'D:/Games/BAR/Beyond-All-Reason/data/demos/2025-12-04_22-03-29-172_Supreme Isthmus v2.1_2025.06.11.sdfz' --bar-dir 'D:/Games/BAR/Beyond-All-Reason'",
+                // "--path '${workspaceFolder}/replays/2025-11-12_20-25-47-872_Supreme Isthmus v2_2025.04.08.sdfz' --bar-dir 'D:/Games/BAR/Beyond-All-Reason'",
             "cwd": "${workspaceFolder}"
         }
     ]

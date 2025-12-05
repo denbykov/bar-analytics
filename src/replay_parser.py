@@ -1,4 +1,5 @@
 from argparse import ArgumentParser
+from datetime import datetime, timezone
 from enum import Enum
 
 import logging
@@ -10,6 +11,7 @@ import shutil
 import os
 import stat
 import textwrap
+import shutil
 
 import psycopg
 
@@ -96,10 +98,13 @@ class ReplayParser:
         with self.db_conn.cursor() as cur: # pylint: disable=no-member
             query = """
                 INSERT INTO public.games
-                (externalId, iversion, ts, "version", playernumber,
+                (externalId, iversion, ts, 
+                 parsing_status, parsing_start_ts,
+                "version", playernumber,
                  spectatornumber, teamnumber, winnerteam, "map") 
                 VALUES 
                 (%s, %s, to_timestamp(%s), %s, %s,
+                %s, %s,
                 %s, %s, %s, %s)
                 RETURNING
                 id
@@ -114,6 +119,7 @@ class ReplayParser:
             
             cur.execute(query, 
                 (psycopg.Binary(header.game_id), header.version, header.unix_time,
+                 "I", datetime.now(timezone.utc),
                  header.version_string, len(players), 
                  len(spectators), team_number, winner_team,
                  replay_data.matchup.map))
@@ -247,8 +253,52 @@ class ReplayParser:
         
         return simulation_setup
     
+    def _update_db_for_simulation_start(self, game_id):
+        with self.db_conn.cursor() as cur: # pylint: disable=no-member
+            query = """
+                UPDATE public.games
+                SET simulation_status = %s,
+                    simulation_start_ts = %s
+                WHERE id = %s
+            """
+            
+            cur.execute(query, ("I", datetime.now(timezone.utc), game_id))
+
+        self.db_conn.commit() # pylint: disable=no-member
+    
+    def _update_db_for_simulation_end(self, game_id):
+        with self.db_conn.cursor() as cur: # pylint: disable=no-member
+            query = """
+                UPDATE public.games
+                SET simulation_status = %s,
+                    simulation_end_ts = %s
+                WHERE id = %s
+            """
+            
+            cur.execute(query, ("D", datetime.now(timezone.utc), game_id))
+
+        self.db_conn.commit() # pylint: disable=no-member
+    
+    def _update_db_for_parsing_end(self, game_id):
+        with self.db_conn.cursor() as cur: # pylint: disable=no-member
+            query = """
+                UPDATE public.games
+                SET parsing_status = %s,
+                    parsing_end_ts = %s
+                WHERE id = %s
+            """
+            
+            cur.execute(query, ("D", datetime.now(timezone.utc), game_id))
+
+        self.db_conn.commit() # pylint: disable=no-member
+    
+    def _clear_after_simulation(self, simulation_setup: SimulationSetup):
+        shutil.rmtree(simulation_setup.simulation_dir, ignore_errors=False)
+    
     def _run_simulation(self, game_id, replay_data: replay.Data):
         simulation_setup = self._set_up_simulation(replay_data)
+        
+        self._update_db_for_simulation_start(game_id)
         
         aggregator = subprocess.Popen([
             sys.executable, "./src/aggregator.py",
@@ -280,6 +330,10 @@ class ReplayParser:
         
         engine_exit_code = engine.wait()
         _ = engine_exit_code
+        
+        self._clear_after_simulation(simulation_setup)
+        
+        self._update_db_for_simulation_end(game_id)
     
     def _parse(self, path):
         logger.info("parsing file: \"%s\"", path)
@@ -290,6 +344,8 @@ class ReplayParser:
         game_id = self._create_game_record(replay_data)
         
         self._run_simulation(game_id, replay_data)
+        
+        self._update_db_for_parsing_end(game_id)
         
     
     def _parse_single_file(self):

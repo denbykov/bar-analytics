@@ -38,8 +38,12 @@ demofile=demos\2025-11-12_20-25-47-872_Supreme Isthmus v2_2025.04.08.sdfz;
 
 Unfortunately, the widget system in bar is quite janky and not documented enough. Namely, the "Custom" menu tab where you should enable widgets from is not present by default, and is only appears if you have a valid custom widget in the correct directory. The system does not recongize some older widgets and you have no notification as a player, potentially you can find some logs indicating the problem.
 
+##### Enabling widgets 1
+
 As of now the only way to enable widgets for the headless engine version is to enable them via the UI first, and then run the headless game. There should be some kind of config somewhere where widgets can be enabled from, though.  
 
 Logs about widget loading failures could be found in the launcher.log
 
-It looks like LuaUI/Config contains widget configurations, including which ones are actually enabled. Do not want to figure out how to use it for now, so will just copy my "hot" config
+##### Enabling widgets 2
+
+It looks like LuaUI/Config contains widget configurations, including which ones are actually enabled. I do not want to figure out how to use it for now, so will just copy my "hot" config
