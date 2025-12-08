@@ -11,7 +11,6 @@ import shutil
 import os
 import stat
 import textwrap
-import shutil
 
 import psycopg
 
@@ -26,10 +25,6 @@ class Mode(Enum):
     SINGLE_FILE = 'single-file'
 
 logger = logging.getLogger("replay_analyzer")
-
-def rgb_float_to_int(rgb):
-    r, g, b = rgb
-    return (int(r * 255) << 16) | (int(g * 255) << 8) | int(b * 255)
 
 def copy_dir_content_shallow(target, source):
     for file_name in os.listdir(source):
@@ -128,19 +123,18 @@ class ReplayParser:
             
             query = """
                 INSERT INTO public.game_players
-                (gameid, id, playerId, "name", chev, skill, color)
+                (gameid, id, playerId, "name", chev, 
+                 skill)
                 VALUES 
                 (%s, %s, %s, %s, %s,
-                 %s, %s)
+                 %s)
             """
             
             for player in players:
-                color = rgb_float_to_int(player.color)
-                
                 cur.execute(query, 
                     (game_id, player.number, player.accountid,
                      player.name, player.chev,
-                     player.skill, color))
+                     player.skill))
             
             query = """
                 INSERT INTO public.game_teams

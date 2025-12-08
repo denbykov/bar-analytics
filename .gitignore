@@ -3,3 +3,5 @@ venv/**
 replays/**
 __pycache__
 simulations
+.ipynb_checkpoints
+plot_fullscreen.html

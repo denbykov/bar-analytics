@@ -17,6 +17,13 @@ per_frame_stats = asyncio.Queue()
 
 game_id = None
 
+aggregator = None
+
+def rgb_float_to_int(rgb):
+    r, g, b = rgb
+    
+    return (int(r * 255) << 16) | (int(g * 255) << 8) | int(b * 255)
+
 class Aggregator:
     def __init__(self, config: Config, port: int):
         self.port = port
@@ -30,8 +37,36 @@ class Aggregator:
     @staticmethod
     def parse_message(message: str):
         message_type = message[:message.find(",")]
-        csv = message.replace(message_type, game_id, count=1)
-        return message_type, csv
+        return message_type, message[message.find(",") + 1:]
+
+    async def handle_players_message(self, message: str):
+        parts = message.split(',')
+        
+        players = []
+        for i in range(0, len(parts), 4):
+            player_id = int(parts[i])
+            r = float(parts[i+1].strip("\n"))
+            g = float(parts[i+2].strip("\n"))
+            b = float(parts[i+3].strip("\n"))
+            players.append({
+                "id": player_id,
+                "color": rgb_float_to_int((r, g, b))
+            })
+        
+        query = """
+            UPDATE game_players
+            SET color = %s
+            WHERE gameId = %s AND id = %s
+        """
+        
+        async with self.db_conn.cursor() as cur:
+            for p in players:
+                await cur.execute(
+                    query,
+                    (p["color"], game_id, p["id"])
+                )
+        
+        await self.db_conn.commit()
     
     @staticmethod
     async def handle_client(reader, writer):
@@ -46,7 +81,9 @@ class Aggregator:
                 message_type, csv = Aggregator.parse_message(data.decode())
                 
                 if message_type == "frame":
-                    await per_frame_stats.put(csv)
+                    await per_frame_stats.put(f"{game_id}, {csv}")
+                elif message_type == "players":
+                    await aggregator.handle_players_message(csv)
                 else:
                     logger.error("Unknown message type: %s", message_type)
                     raise RuntimeError(f"Unknown message type {message_type}")

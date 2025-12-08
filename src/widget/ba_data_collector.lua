@@ -14,6 +14,8 @@ local sock
 
 local killEngineOnExit = false
 
+local playerIds = {}
+
 local function log(s)
     Spring.Echo("BA Data Collector: " .. s)
 end
@@ -195,6 +197,29 @@ function widget:Shutdown()
     end
 end
 
+function widget:GameStart()
+    log("Game start...")
+
+    local header = { "players" }
+    local playerColors = {}
+
+    for playerId = 0, 255 do
+        local playerName, active, spectator, teamID, allyTeamID = Spring.GetPlayerInfo(playerId)
+
+        if playerName and not spectator then
+            local r, g, b = Spring.GetTeamColor(teamID)
+            table.insert(playerIds, playerId)
+            table.insert(playerColors, playerId .. ',' .. r .. ",".. g .. "," .. b)
+        end
+    end
+
+    local message = table.concat(header, ",")
+                      .. "," .. table.concat(playerColors, ",")
+                      .. "\n"
+    if not sendMessage(message) then
+        die()
+    end
+end
 
 function widget:GameFrame(frame)  
     local frameNum = frame
@@ -204,27 +229,26 @@ function widget:GameFrame(frame)
     local time_int = math.floor(time + 0.5)
     
     if (frameNum % stats_rate == 0) then
-        for playerID = 0, 255 do
-            local playerName, active, spectator, teamID, allyTeamID = Spring.GetPlayerInfo(playerID)
-            if playerName and not spectator then
-                -- GetTeamResources definition https://github.com/beyond-all-reason/RecoilEngine/blob/49e2613a8d11ab4061629b1ccc4ccba0cd5fd942/rts/Lua/LuaSyncedRead.cpp#L1817-L1873
-                local metal  = { Spring.GetTeamResources(teamID, "m") }
-                local energy = { Spring.GetTeamResources(teamID, "e") }
-                
-                -- activeUnits = Spring.GetTeamUnitCount(teamID)
-                -- unitsKilled, unitsDied, unitsCapturedBy, unitsCapturedFrom, unitsReceived, unitsSent = Spring.GetTeamUnitStats(teamID)
-                -- damageDealt, damageReceived = Spring.GetTeamDamageStats(teamID)
-                -- maxUnits, currentUnits = Spring.GetTeamMaxUnits(teamID)
+        for _, playerId in ipairs(playerIds) do
+            local playerName, active, spectator, teamID, allyTeamID = Spring.GetPlayerInfo(playerId)
 
-                local header = { "frame", frameNum, time_int, playerID }
-                local playerStats = table.concat(header, ",")
-                                  .. ",".. table.concat(metal, ",")
-                                  .. ",".. table.concat(energy, ",")
-                                  .. "\n"
+            -- GetTeamResources definition https://github.com/beyond-all-reason/RecoilEngine/blob/49e2613a8d11ab4061629b1ccc4ccba0cd5fd942/rts/Lua/LuaSyncedRead.cpp#L1817-L1873
+            local metal  = { Spring.GetTeamResources(teamID, "m") }
+            local energy = { Spring.GetTeamResources(teamID, "e") }
+            
+            -- activeUnits = Spring.GetTeamUnitCount(teamID)
+            -- unitsKilled, unitsDied, unitsCapturedBy, unitsCapturedFrom, unitsReceived, unitsSent = Spring.GetTeamUnitStats(teamID)
+            -- damageDealt, damageReceived = Spring.GetTeamDamageStats(teamID)
+            -- maxUnits, currentUnits = Spring.GetTeamMaxUnits(teamID)
 
-                if not sendMessage(playerStats) then
-                    die()
-                end
+            local header = { "frame", frameNum, time_int, playerId }
+            local message = table.concat(header, ",")
+                          .. "," .. table.concat(metal, ",")
+                          .. "," .. table.concat(energy, ",")
+                          .. "\n"
+
+            if not sendMessage(message) then
+                die()
             end
         end
     end

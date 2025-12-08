@@ -8,7 +8,7 @@ CREATE TABLE game_players (
     name VARCHAR NOT NULL,
     chev INT NOT NULL,
     skill DOUBLE PRECISION,
-    color INT NOT NULL CHECK (color >= 0 AND color <= 16777215),
+    color INT CHECK (color >= 0 AND color <= 16777215),
     CONSTRAINT pk_game_players PRIMARY KEY (gameId, id),
     CONSTRAINT fk_games_id FOREIGN KEY (gameId) REFERENCES games(id)
 );

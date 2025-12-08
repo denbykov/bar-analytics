@@ -212,8 +212,6 @@ class DemoFileParser:
                 players[number]["chev"] = val["rank"]
                 players[number]["skill_uncertainty"] = val["skilluncertainty"]
                 team = val["team"]
-                color_str = script[f"team{team}"]["rgbcolor"]
-                players[number]["color"] = tuple(map(float, color_str.split()))
 
             if name == "player" and val["spectator"] == 1:
                 spectators[number] = {}
@@ -223,7 +221,6 @@ class DemoFileParser:
                 spectators[number]["skill"] = val["skill"]
                 spectators[number]["chev"] = val["rank"]
                 spectators[number]["skill_uncertainty"] = val["skilluncertainty"]
-                spectators[number]["color"] = None
         
         # parse teams
         for key in script:
@@ -249,7 +246,6 @@ class DemoFileParser:
                 chev=player["chev"] + 1,
                 skill=player["skill"],
                 skill_uncertainty=player["skill_uncertainty"],
-                color=player["color"],
             ))
 
         matchup.spectators = list()
@@ -261,7 +257,6 @@ class DemoFileParser:
                 chev=spec["chev"] + 1,
                 skill=spec["skill"],
                 skill_uncertainty=spec["skill_uncertainty"],
-                color=spec["color"],
             ))
         
         matchup.teams = [None for _ in teams]
@@ -275,7 +270,6 @@ class DemoFileParser:
                     chev=player["chev"] + 1,
                     skill=player["skill"],
                     skill_uncertainty=player["skill_uncertainty"],
-                    color=player["color"],
                 ))
 
             players.sort(key=lambda p: p.number)
